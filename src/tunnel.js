@@ -7,7 +7,6 @@
  * Если туннель умер — пересоздаёт его и обновляет config.publicUrl (новые кнопки
  * в боте сразу получают свежий адрес).
  */
-import { tunnelmole } from 'tunnelmole';
 import { config } from './env.js';
 
 let enabled = false;
@@ -25,6 +24,7 @@ async function openTunnel() {
       const timeout = new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error(`таймаут ${TIMEOUT_MS / 1000} с`)), TIMEOUT_MS);
       });
+      const { tunnelmole } = await import('tunnelmole');
       const url = String(await Promise.race([tunnelmole({ port: config.port }), timeout])).replace(/\/+$/, '');
       if (!/^https?:\/\//.test(url)) throw new Error('tunnelmole вернул некорректный URL');
       currentUrl = url;
