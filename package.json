@@ -14,7 +14,8 @@
     "assets": "node scripts/bgfit.js && node scripts/sfx.js",
     "tunnel": "node node_modules/tunnelmole/dist/bin/tunnelmole.js 8090",
     "db:push": "node scripts/push-db.js push",
-    "db:pull": "node scripts/push-db.js pull"
+    "db:pull": "node scripts/push-db.js pull",
+    "deploy": "node scripts/deploy.mjs"
   },
   "engines": {
     "node": ">=20"
