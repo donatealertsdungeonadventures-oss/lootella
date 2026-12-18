@@ -1,0 +1,28 @@
+stages:
+  - deploy
+  - maintain
+
+variables:
+  GIT_STRATEGY: none
+
+# Render не получает webhook от публичного GitLab — дёргаем его API сами.
+render-deploy:
+  stage: deploy
+  image: curlimages/curl:8.11.1
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+  script:
+    - >-
+      curl --fail --silent --show-error --request POST
+      --header "Authorization: Bearer $RENDER_API_KEY"
+      --header "Accept: application/json"
+      "https://api.render.com/v1/services/srv-dcio6t61egvs73d8p9ig/deploys"
+
+# Render free засыпает без трафика — внешний пинг раз в 5 минут.
+keepalive:
+  stage: maintain
+  image: curlimages/curl:8.11.1
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+  script:
+    - curl --fail --silent --show-error "https://lootella.onrender.com/api/health"
