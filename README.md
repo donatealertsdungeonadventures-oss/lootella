@@ -291,3 +291,15 @@ Heart Locket 1 778 GRAM ($1 314) → 87 632 ⭐, Durov's Cap 644 GRAM ($476) →
 * `/user HG-XXXX-XXXX` (или ID / @username) — полная карточка игрока и кнопки входа;
 * `/login HG-XXXX-XXXX` — ссылка входа в аккаунт игрока на 7 дней;
 * `/give`, `/take`, `/ban`, `/unban`, `/newpass`, `/promonew`, `/broadcast` — как раньше.
+
+## Хостинг (Render + Upstash)
+
+* Публичный адрес: https://lootella.onrender.com
+* Бот: @lootellabot, long polling, мини-апп открывается по HTTPS.
+* База: Upstash Redis (REST), переменные UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN.
+* Render free засыпает без трафика, поэтому:
+  * сервер сам пингует /api/health каждые 10 минут;
+  * GitHub Actions .github/workflows/keepalive.yml пингует каждые 5 минут.
+* Деплой: git push в main, затем при необходимости вручную запустить деплой в Render.
+* Локально и на Render одновременно не запускать: обе копии читают одну базу из Upstash.
+* Секреты (.env, data/) в git не попадают.
