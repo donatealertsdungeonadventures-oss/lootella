@@ -16,7 +16,7 @@ const body = {
   type: 'web_service',
   name: process.env.SERVICE_NAME || 'lootella',
   ownerId: 'tea-dcio4lfavr4c73caqbs0',
-  repo: 'https://github.com/lotella-bot/lootella',
+  repo: process.env.REPO_URL || 'https://gitlab.com/lootella/lootella.git',
   branch: 'main',
   autoDeploy: 'yes',
   serviceDetails: {
