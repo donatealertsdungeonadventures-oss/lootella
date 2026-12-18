@@ -298,7 +298,7 @@ Heart Locket 1 778 GRAM ($1 314) → 87 632 ⭐, Durov's Cap 644 GRAM ($476) →
 * Бот: @lootellabot, long polling, мини-апп открывается по HTTPS.
 * База: Upstash Redis (REST), переменные UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN.
 * Render free засыпает без трафика, поэтому:
-  * основной внешний пинг 24/7 — GitHub Actions `.github/workflows/keepalive.yml` в зеркале `donatealertsdungeonadventures-oss/lootella`: каждые 5 минут, бесплатно для публичного репозитория;
+  * основной внешний пинг 24/7 — GitHub Actions в зеркале `donatealertsdungeonadventures-oss/lootella`: `keepalive-loop.yml` пингует каждые 5 минут ~5 часов, затем запускает сам себя заново через `GITHUB_TOKEN`; `keepalive.yml` дополнительно пингует по расписанию (бесплатно для публичного репозитория);
   * сервер сам пингует /api/health каждые 10 минут (пока работает);
   * локальный дубль — задание Windows `Lootella Keepalive` (`scripts/keepalive.ps1`, лог — `data/keepalive.log`), работает пока включён ПК;
   * запасной вариант — GitLab CI `.gitlab-ci.yml` + pipeline schedule `lootella keepalive` (создан, но на паузе: GitLab.com требует верификацию личности перед запуском CI jobs).
