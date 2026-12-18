@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#05050c" />
+<title>Lootella — кейсы с подарками</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0c10'/%3E%3Cpath d='M32 8l6 16 16 6-16 6-6 16-6-16-16-6 16-6z' fill='%23e7c27d'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/style.css?v=24" />
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="user">
+      <div class="ava" id="ava"></div>
+      <div class="who">
+        <span class="hello" id="hello">Lootella</span>
+        <button class="pass" id="passChip" title="Скопировать пароль"><span id="passText">HG-••••-••••</span> <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+      </div>
+    </div>
+    <button class="bal" id="balBtn" title="Пополнить">
+      <span class="star" data-icon="star"></span>
+      <span id="balance">0</span>
+      <span class="bal-plus">+</span>
+    </button>
+  </header>
+
+  <div class="as-bar" id="asBar" hidden>
+    <span id="asBarText"></span>
+    <button class="btn ghost" id="asExit">Выйти</button>
+  </div>
+
+  <div class="ticker" id="ticker">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+
+  <main id="view">
+    <!-- КЕЙСЫ -->
+    <section class="tab active" data-tab="cases">
+      <div class="hero">
+        <div class="hero-glow"></div>
+        <h1>Открывай кейсы.<br /><em>Забирай подарки.</em></h1>
+        <p class="hero-sub">От 25 <i data-icon="star"></i> до NFT. Апгрейдер, живые дропы и бонусы к каждому пополнению.</p>
+        <div class="hero-actions">
+          <button class="btn primary" id="heroSpin">Крутить кейс</button>
+          <button class="btn ghost" data-nav="upgrade">Апгрейдер <i data-icon="bolt"></i></button>
+        </div>
+        <div class="hero-stats">
+          <div><b id="hStatCases">0</b><span>кейсов открыто</span></div>
+          <div><b id="hStatWon">0</b><span><i data-icon="star"></i> выиграно</span></div>
+          <div><b id="hStatBest">0</b><span>лучший приз</span></div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Кейсы</h2>
+        <span class="muted" id="casesHint">25 – 5 000 <i data-icon="star"></i></span>
+      </div>
+      <div class="cases" id="casesGrid"></div>
+
+      <div class="section-head">
+        <h2>Топ игроков</h2>
+        <div class="seg mini" id="topTabs">
+          <button data-top="won" class="on"><i data-icon="star"></i> выигрыш</button>
+          <button data-top="cases"><i data-icon="gift"></i> кейсы</button>
+        </div>
+      </div>
+      <div class="top-list" id="topList"></div>
+    </section>
+
+    <!-- АПГРЕЙД -->
+    <section class="tab" data-tab="upgrade">
+      <div class="section-head">
+        <h2>Апгрейдер</h2>
+        <span class="muted">x1.5 – x50</span>
+      </div>
+      <div class="card up-card">
+        <div class="up-stage">
+          <div class="ring" id="ring">
+            <div class="ring-glow"></div>
+            <div class="ring-inner">
+              <span class="ring-mult" id="ringMult">x2</span>
+              <span class="ring-chance" id="ringChance">46%</span>
+              <span class="ring-label">шанс</span>
+            </div>
+          </div>
+          <div class="up-result" id="upResult"></div>
+        </div>
+
+        <div class="field">
+          <label>Апгрейд подарком из инвентаря</label>
+          <div class="up-inv" id="upInv"><span class="muted small">Можно поставить подарок вместо звёзд</span></div>
+        </div>
+
+        <div class="field">
+          <label>Ставка</label>
+          <div class="bet-row">
+            <input id="betInput" type="number" inputmode="numeric" value="50" min="10" step="1" />
+            <button class="btn tiny" id="betMax">MAX</button>
+          </div>
+          <div class="chips small" id="betChips">
+            <button data-bet="25">25</button>
+            <button data-bet="50">50</button>
+            <button data-bet="100">100</button>
+            <button data-bet="250">250</button>
+            <button data-bet="500">500</button>
+            <button data-bet="1000">1000</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Множитель</label>
+          <div class="mults" id="mults"></div>
+        </div>
+
+        <button class="btn primary big" id="upBtn">Апгрейд <i data-icon="bolt"></i></button>
+        <p class="hint">Шанс указан до старта. Чем выше множитель — тем сочнее приз.</p>
+      </div>
+
+      <div class="section-head"><h2>Последние дропы</h2></div>
+      <div class="feed-list" id="feedList"></div>
+    </section>
+
+    <!-- КОЛЕСО -->
+    <section class="tab" data-tab="wheel">
+      <div class="section-head">
+        <h2>Колесо фортуны</h2>
+        <span class="muted">бесплатно раз в сутки</span>
+      </div>
+      <div class="card wheel-card">
+        <div class="wheel-stage">
+          <div class="wheel-pointer"></div>
+          <div class="wheel" id="wheel">
+            <svg viewBox="0 0 200 200" id="wheelSvg" aria-hidden="true"></svg>
+            <div class="wheel-hub"><i data-icon="star"></i></div>
+          </div>
+        </div>
+        <button class="btn primary big" id="wheelBtn">Крутить бесплатно</button>
+        <button class="btn ghost big" id="wheelPaid" style="margin-top:8px">Ещё прокрутка · 50 <i data-icon="star"></i></button>
+        <p class="hint">Приз зачисляется сразу. Бесплатная прокрутка обновляется каждые 24 часа.</p>
+      </div>
+      <div class="section-head"><h2>Что можно выбить</h2></div>
+      <div class="wheel-prizes" id="wheelPrizes"></div>
+    </section>
+
+    <!-- ПОПОЛНИТЬ -->
+    <section class="tab" data-tab="deposit">
+      <div class="section-head">
+        <h2>Пополнение</h2>
+        <span class="muted">от <span id="depMin">25</span> <i data-icon="star"></i></span>
+      </div>
+
+      <div class="card dep-card">
+        <div class="dep-top">
+          <div>
+            <div class="dep-title">Подарками — быстрее всего</div>
+            <div class="muted small">Бот сам скажет, какие подарки перекинуть</div>
+          </div>
+          <div class="dep-orb"><img src="/assets/gifts/gift.png" alt="" /></div>
+        </div>
+
+        <div class="chips" id="depChips">
+          <button data-amount="25">25</button>
+          <button data-amount="50">50</button>
+          <button data-amount="100" class="on">100</button>
+          <button data-amount="250">250</button>
+          <button data-amount="500">500</button>
+          <button data-amount="1000">1000</button>
+          <button data-amount="2500">2500</button>
+          <button data-amount="5000">5000</button>
+        </div>
+
+        <div class="field">
+          <label>Своя сумма</label>
+          <div class="bet-row">
+            <input id="depInput" type="number" inputmode="numeric" value="100" min="25" />
+            <span class="unit" data-icon="star"></span>
+          </div>
+        </div>
+
+        <div class="plan" id="depPlan">
+          <div class="plan-skeleton"></div>
+        </div>
+
+        <div class="dep-actions">
+          <button class="btn primary big" id="depSend">Я отправил подарки</button>
+        </div>
+
+        <div class="receiver">
+          <span>Получатель</span>
+          <b id="receiverName">@senpsio0</b>
+          <button class="btn tiny" id="copyReceiver">копировать</button>
+        </div>
+        <p class="hint">После отправки заявка уходит на проверку — обычно до 15 минут. Комиссия уже включена в расчёт.</p>
+      </div>
+
+      <div class="section-head"><h2>Бонусы к пополнению</h2><span class="muted">одноразовые</span></div>
+      <div class="ladder" id="bonusLadder"></div>
+
+      <div class="card promo-card">
+        <div class="promo-emoji" data-icon="ticket"></div>
+        <div class="promo-body">
+          <div class="promo-title">Промокод</div>
+          <div class="promo-row">
+            <input id="promoInput" placeholder="HYPER100" autocomplete="off" />
+            <button class="btn primary" id="promoBtn">Активировать</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head"><h2>Мои пополнения</h2></div>
+      <div class="list" id="depHistory"></div>
+    </section>
+
+    <!-- ВЫВОД -->
+    <section class="tab" data-tab="withdraw">
+      <div class="section-head"><h2>Вывод</h2><span class="muted">от <span id="wdMin">250</span> <i data-icon="star"></i></span></div>
+
+      <div class="card wd-card">
+        <div class="wd-avail">
+          <span>Доступно</span>
+          <b id="wdAvailable">0</b>
+        </div>
+        <div class="seg" id="wdMethods">
+          <button class="on" data-method="stars"><i data-icon="star"></i> Звёзды</button>
+          <button data-method="gift"><i data-icon="gift"></i> Подарок</button>
+          <button data-method="nft"><i data-icon="gem"></i> NFT</button>
+        </div>
+        <div class="field" id="wdAmountField">
+          <label>Сумма</label>
+          <div class="bet-row">
+            <input id="wdInput" type="number" inputmode="numeric" value="250" min="250" />
+            <span class="unit" data-icon="star"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Куда выводим</label>
+          <input id="wdTarget" placeholder="@username" autocomplete="off" />
+        </div>
+        <button class="btn primary big" id="wdBtn">Создать заявку</button>
+        <p class="hint">Заявки обрабатываются вручную до 24 часов. Мин. сумма — <span id="wdMinHint">250</span> <i data-icon="star"></i>.</p>
+      </div>
+
+      <div class="card freegift" id="freeGiftCard"></div>
+
+      <div class="section-head"><h2>Мои подарки</h2><span class="muted" id="invCount"></span></div>
+      <div class="inventory" id="inventory"></div>
+
+      <div class="section-head"><h2>История выводов</h2></div>
+      <div class="list" id="wdHistory"></div>
+    </section>
+
+    <!-- ПРОФИЛЬ -->
+    <section class="tab" data-tab="profile">
+      <div class="profile-head">
+        <div class="ava big" id="avaBig"></div>
+        <div>
+          <div class="p-name" id="pName">Игрок</div>
+          <div class="p-pass" id="pPass">HG-••••-••••</div>
+        </div>
+      </div>
+
+      <div class="card rank-card">
+        <div class="rank-top">
+          <div class="rank-emoji" id="rankEmoji" data-icon="leaf"></div>
+          <div class="rank-info">
+            <div class="rank-name" id="rankName">Новичок</div>
+            <div class="muted small" id="rankSub">Открой кейс, чтобы начать</div>
+          </div>
+          <div class="rank-lvl" id="rankLvl">1</div>
+        </div>
+        <div class="progress"><i id="rankBar" style="width:0%"></i></div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><b id="stCases">0</b><span>кейсов</span></div>
+        <div class="stat"><b id="stUp">0</b><span>апгрейдов</span></div>
+        <div class="stat"><b id="stUpWon">0</b><span>удачных</span></div>
+        <div class="stat"><b id="stWagered">0</b><span>оборот <i data-icon="star"></i></span></div>
+      </div>
+
+      <div class="card daily-card" id="dailyCard">
+        <div class="daily-orb" data-icon="gift"></div>
+        <div class="daily-body">
+          <div class="daily-title">Ежедневный бонус</div>
+          <div class="muted small" id="dailyText">Забери бесплатные звёзды</div>
+        </div>
+        <button class="btn primary" id="dailyBtn">Забрать</button>
+      </div>
+
+      <div class="section-head"><h2>Квесты дня</h2><span class="muted" id="questsReset">до сброса</span></div>
+      <div class="list" id="questsList"></div>
+
+      <div class="card cashback-card" id="cashbackCard"></div>
+
+      <div class="card ref-card">
+        <div class="ref-top">
+          <div class="ref-orb" data-icon="users"></div>
+          <div>
+            <div class="ref-title">Бесплатный подарок</div>
+            <div class="muted small">Пригласи друзей и забери подарок</div>
+          </div>
+          <div class="ref-count" id="refCount">0/5</div>
+        </div>
+        <div class="progress"><i id="refBar" style="width:0%"></i></div>
+        <div class="ref-link" id="refLink"></div>
+        <div class="ref-actions">
+          <button class="btn ghost" id="refCopy">Ссылка</button>
+          <button class="btn ghost" id="refShare">Пригласить друга</button>
+          <button class="btn primary" id="refClaim" disabled>Забрать <i data-icon="gift"></i></button>
+        </div>
+        <p class="hint" id="refHint">Первый друг засчитывается сразу, дальше — через одного.</p>
+      </div>
+
+      <div class="card pass-card">
+        <div>
+          <div class="muted small">Твой пароль вместо ID</div>
+          <div class="pass-big" id="passBig">HG-••••-••••</div>
+        </div>
+        <button class="btn tiny" id="copyPass">копировать</button>
+      </div>
+
+      <div class="section-head"><h2>Достижения</h2><span class="muted" id="achCount"></span></div>
+      <div class="ach-grid" id="achGrid"></div>
+
+      <button class="btn ghost wide" id="soundBtn"><i data-icon="speaker"></i> Звук: вкл</button>
+
+      <div class="section-head"><h2>История</h2></div>
+      <div class="list" id="historyList"></div>
+
+      <button class="btn ghost wide" id="openAdmin" hidden><i data-icon="gear"></i> Админ-панель</button>
+      <div class="footer">Lootella · 18+ · играй ответственно</div>
+    </section>
+
+    <!-- АДМИН -->
+    <section class="tab" data-tab="admin">
+      <div class="section-head"><h2>Админка</h2><button class="btn tiny" id="admRefresh">обновить</button></div>
+      <div id="adminBody"><div class="skeleton tall"></div></div>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button class="nav-item on" data-nav="cases"><span class="ico" data-icon="gift"></span><span>Кейсы</span></button>
+    <button class="nav-item" data-nav="upgrade"><span class="ico" data-icon="bolt"></span><span>Апгрейд</span></button>
+    <button class="nav-item" data-nav="wheel"><span class="ico" data-icon="wheel"></span><span>Колесо</span></button>
+    <button class="nav-item nav-main" data-nav="deposit"><span class="ico">＋</span><span>Пополнить</span></button>
+    <button class="nav-item" data-nav="withdraw"><span class="ico" data-icon="banknote"></span><span>Вывод</span></button>
+    <button class="nav-item" data-nav="profile"><span class="ico" data-icon="user"></span><span>Профиль</span></button>
+  </nav>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-bg" data-close></div>
+  <div class="sheet" id="sheet">
+    <div class="sheet-grab"></div>
+    <button class="sheet-x" data-close><i data-icon="x"></i></button>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<canvas id="confetti"></canvas>
+
+<script src="/app.js?v=24"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+﻿node_modules
+data
+.env
+assets_src
+*.log
+server.out
+server.log
+
+*.out
+!package-lock.json

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: lootella
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_IDS
+        value: 9008027695,@senpsio0
+      - key: GIFT_RECEIVER
+        value: senpsio0
+      - key: ALLOW_DEV
+        value: "0"
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

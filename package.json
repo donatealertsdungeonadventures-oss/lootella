@@ -1,0 +1,25 @@
+{
+  "name": "lootella",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lootella — Telegram Mini App: кейсы, апгрейдер, пополнение подарками",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "check:ev": "node scripts/ev.js",
+    "prices": "node scripts/update-prices.js",
+    "sfx": "node scripts/sfx.js",
+    "assets": "node scripts/bgfit.js && node scripts/sfx.js",
+    "tunnel": "node node_modules/tunnelmole/dist/bin/tunnelmole.js 8090",
+    "db:push": "node scripts/push-db.js push",
+    "db:pull": "node scripts/push-db.js pull"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "tunnelmole": "^2.4.4"
+  }
+}
