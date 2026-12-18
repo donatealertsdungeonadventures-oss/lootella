@@ -216,10 +216,11 @@ async function autoRefreshPrices() {
   priceRefreshBusy = true;
   try {
     const res = await refreshPrices();
-    if (res.changed) {
-      const info = reloadPrices();
-      const synced = syncStoredPrices(getDb());
-      if (synced) save();
+    // Перечитываем снимок с диска всегда: так подхватывается и ручной `npm run prices`.
+    const info = reloadPrices();
+    const synced = syncStoredPrices(getDb());
+    if (synced) save();
+    if (res.changed || synced) {
       console.log(
         `[prices] автообновление: снимок ${res.data?.date || info.date || '—'}, пересчитано записей: ${synced}`
       );
@@ -236,7 +237,7 @@ async function autoRefreshPrices() {
 
 server.listen(config.port, () => {
   console.log(`\n⭐ Lootella server: http://localhost:${config.port}`);
-  console.log(`   DEV-вход: http://localhost:${config.port}/?dev=1`);
+  console.log(`   DEV-вход: ${config.allowDev ? `http://localhost:${config.port}/?dev=1` : 'выключен (ALLOW_DEV=0)'}`);
   console.log(`   Публичный URL: ${config.publicUrl}`);
   console.log(`   Подарки: @${config.giftReceiver}\n`);
   if (config.autoTunnel) startTunnel();

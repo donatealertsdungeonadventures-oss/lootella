@@ -8,3 +8,5 @@ server.log
 
 *.out
 !package-lock.json
+
+*.err
