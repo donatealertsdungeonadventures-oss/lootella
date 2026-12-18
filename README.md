@@ -298,8 +298,9 @@ Heart Locket 1 778 GRAM ($1 314) → 87 632 ⭐, Durov's Cap 644 GRAM ($476) →
 * Бот: @lootellabot, long polling, мини-апп открывается по HTTPS.
 * База: Upstash Redis (REST), переменные UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN.
 * Render free засыпает без трафика, поэтому:
+  * основной внешний пинг 24/7 — GitHub Actions `.github/workflows/keepalive.yml` в зеркале `donatealertsdungeonadventures-oss/lootella`: каждые 5 минут, бесплатно для публичного репозитория;
   * сервер сам пингует /api/health каждые 10 минут (пока работает);
-  * внешний пинг раз в 5 минут: задание Windows `Lootella Keepalive` (`scripts/keepalive.ps1`, лог — `data/keepalive.log`);
+  * локальный дубль — задание Windows `Lootella Keepalive` (`scripts/keepalive.ps1`, лог — `data/keepalive.log`), работает пока включён ПК;
   * запасной вариант — GitLab CI `.gitlab-ci.yml` + pipeline schedule `lootella keepalive` (создан, но на паузе: GitLab.com требует верификацию личности перед запуском CI jobs).
 * Деплой: GitLab не присылает Render webhook, поэтому после `git push` выполни `npm run deploy` (дыргает Render API по `RENDER_API_KEY` из `.env`). GitLab CI делает то же самое автоматически, когда CI доступен.
 * Локально и на Render одновременно не запускать: обе копии читают одну базу из Upstash.

@@ -3,6 +3,8 @@ name: keepalive
 on:
   schedule:
     - cron: '*/5 * * * *'
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -10,4 +12,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping Lootella
-        run: curl -fsS --max-time 20 https://lootella.onrender.com/api/health
+        run: curl -fsS --max-time 60 https://lootella.onrender.com/api/health
