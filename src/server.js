@@ -54,11 +54,11 @@ function readBody(req) {
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://telegram.org",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: https://t.me https://telegram.org",
   "media-src 'self'",
   "connect-src 'self' https://telegram.org",
-  "font-src 'self'",
+  "font-src 'self' https://fonts.gstatic.com",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'self' https://telegram.org https://*.telegram.org"
