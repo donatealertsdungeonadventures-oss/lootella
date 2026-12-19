@@ -393,9 +393,18 @@
     return h >>> 0;
   }
 
+  /** Только локальные аватарки или фото Telegram — без CSS/HTML-инъекций. */
+  function safePhoto(p) {
+    const s = String(p || '');
+    if (/^\/avatars\/[A-Za-z0-9._-]+$/.test(s)) return s;
+    if (/^https:\/\/t\.me\/[A-Za-z0-9._~/?&=%+-]+$/.test(s)) return s;
+    return '';
+  }
+
   /** Аватар: реальное фото Telegram или честный плейсхолдер. */
   function avatarHtml(user, cls) {
-    if (user?.photo) return `<div class="${cls} ava-photo" style="background-image:url('${esc(user.photo)}')"></div>`;
+    const photo = safePhoto(user?.photo);
+    if (photo) return `<div class="${cls} ava-photo" style="background-image:url('${esc(photo)}')"></div>`;
     return `<div class="${cls} ava-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8.6" r="3.5"/><path d="M4.9 20c0-3.7 3.2-5.9 7.1-5.9s7.1 2.2 7.1 5.9"/></svg></div>`;
   }
 
@@ -833,7 +842,7 @@
       renderWheel(state.user.extra);
       renderHistory();
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
     } finally {
       wheelSpinning = false;
       btn.disabled = paidBtn.disabled = false;
@@ -851,7 +860,7 @@
       renderExtra();
       toast(`Квест выполнен: +${fmt(res.amount)} ${COIN}`, 'good');
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
     }
   }
 
@@ -866,7 +875,7 @@
       renderExtra();
       toast(`${icon('medal', 'i i-sm')} ${esc(res.title)}: +${fmt(res.amount)} ${COIN}`, 'gold');
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
     }
   }
 
@@ -880,7 +889,7 @@
       renderExtra();
       toast(`${icon('coin', 'i i-sm')} Кэшбэк +${fmt(res.amount)} ${COIN}`, 'good');
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
     }
   }
 
@@ -1064,7 +1073,7 @@
       }
       refreshState();
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
       if (btn) {
         btn.disabled = false;
         btn.innerHTML = `Открыть за ${fmt(kase.price * (state.openCount || 1))} ${COIN}`;
@@ -1204,7 +1213,7 @@
       refreshState();
     } catch (err) {
       ring.classList.remove('spin');
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
     } finally {
       state.busy = false;
       btn.disabled = false;
@@ -1318,7 +1327,7 @@
         btn.textContent = 'Я отправил подарки';
       }, 3200);
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
       btn.disabled = false;
       btn.textContent = 'Я отправил подарки';
     }
@@ -1386,7 +1395,7 @@
         btn.textContent = 'Создать заявку';
       }, 2600);
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
       btn.disabled = false;
     } finally {
       state.busy = false;
@@ -1407,7 +1416,7 @@
       confetti(0.5);
       toast(`${icon('gift', 'i i-sm')} Бонус +${fmt(res.amount)} ${COIN}`, 'good');
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
     }
   }
 
@@ -1423,7 +1432,7 @@
       confetti(0.6);
       toast(`${icon('ticket', 'i i-sm')} Промокод активирован: +${fmt(res.amount)} ${COIN}`, 'good');
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
     }
   }
 
@@ -1448,7 +1457,7 @@
       try {
         tg?.openLink?.(link);
       } catch {}
-      toast(link, 'gold');
+      toast(esc(link), 'gold');
     }
   }
 
@@ -1463,7 +1472,7 @@
       hapticNotify('success');
       toast(`${icon('gift', 'i i-sm')} Подарок получен: ${esc(res.gift.name)}`, 'gold');
     } catch (err) {
-      toast(err.message + (err.data?.progress ? ` · ${err.data.progress}` : ''), 'bad');
+      toast(esc(err.message) + (err.data?.progress ? ` · ${esc(err.data.progress)}` : ''), 'bad');
       if (state.user?.ref) {
         setTimeout(shareRef, 400);
       }
@@ -1610,7 +1619,7 @@
     try {
       data = await api('/admin/user?id=' + encodeURIComponent(id));
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(esc(err.message), 'bad');
       return;
     }
     const u = data.user;
@@ -1721,7 +1730,7 @@
         toast('Готово', 'good');
         adminUserSheet(u.id);
       } catch (err) {
-        toast(err.message, 'bad');
+        toast(esc(err.message), 'bad');
       }
     };
     sheet.querySelectorAll('[data-adm-act]').forEach((b) =>
@@ -1753,7 +1762,7 @@
           await api('/admin/user', { id: u.id, action: 'removeItem', ts: b.dataset.admRemove });
           adminUserSheet(u.id);
         } catch (err) {
-          toast(err.message, 'bad');
+          toast(esc(err.message), 'bad');
         }
       })
     );
@@ -1768,7 +1777,7 @@
         toast('Предмет добавлен', 'good');
         adminUserSheet(u.id);
       } catch (err) {
-        toast(err.message, 'bad');
+        toast(esc(err.message), 'bad');
       }
     });
     const getAsLink = async () => api('/admin/impersonate?id=' + encodeURIComponent(u.id));
@@ -1779,7 +1788,7 @@
         else window.open(res.url, '_blank');
         toast('Открываю аккаунт игрока', 'good');
       } catch (err) {
-        toast(err.message, 'bad');
+        toast(esc(err.message), 'bad');
       }
     });
     $('#admCopyBtn')?.addEventListener('click', async () => {
@@ -1788,7 +1797,7 @@
         await navigator.clipboard.writeText(res.url);
         toast('Ссылка входа скопирована', 'good');
       } catch (err) {
-        toast(err.message || 'Не удалось скопировать', 'bad');
+        toast(esc(err.message) || 'Не удалось скопировать', 'bad');
       }
     });
   }
@@ -1826,7 +1835,7 @@
           refreshState();
         }
       } catch (err) {
-        toast(err.message, 'bad');
+        toast(esc(err.message), 'bad');
       }
     });
 
@@ -1876,9 +1885,9 @@
           uses: Number($('#prUses').value) || 1,
           minDeposit: Number($('#prMin').value) || 0
         });
-        toast(`Промокод ${res.promo.code} создан`, 'good');
+        toast(`Промокод ${esc(res.promo.code)} создан`, 'good');
       } catch (err) {
-        toast(err.message, 'bad');
+        toast(esc(err.message), 'bad');
       }
     });
 
@@ -1896,7 +1905,7 @@
         toast('Настройки сохранены', 'good');
         renderAdmin();
       } catch (err) {
-        toast(err.message, 'bad');
+        toast(esc(err.message), 'bad');
       }
     });
 
@@ -1916,7 +1925,7 @@
         toast(`Отправлено: ${res.sent}, ошибок: ${res.failed}`, 'good');
         btn.textContent = 'Отправлено';
       } catch (err) {
-        toast(err.message, 'bad');
+        toast(esc(err.message), 'bad');
         btn.disabled = false;
         btn.textContent = 'Отправить';
       }
@@ -2151,7 +2160,7 @@
       const data = await api('/state');
       hydrate(data);
     } catch (err) {
-      toast(err.message || 'Не удалось загрузить профиль', 'bad', 5000);
+      toast(esc(err.message) || 'Не удалось загрузить профиль', 'bad', 5000);
       document.querySelector('.hero h1').innerHTML = 'Открой через Telegram.<br><em>Или ?dev=1</em>';
     }
 

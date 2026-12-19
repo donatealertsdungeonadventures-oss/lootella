@@ -1,5 +1,5 @@
 import { config } from './env.js';
-import { ownerSign, ownerUrl } from './owner.js';
+import { ownerSign, ownerVerify, ownerUrl } from './owner.js';
 import {
   getDb, save, getUser, upsertTelegramUser, makePassword, log, displayName,
   isAdmin as checkAdmin, isHiddenUser
@@ -20,6 +20,13 @@ import {
 import { botState, notifyNewDeposit, notifyNewWithdrawal, broadcast } from './bot.js';
 
 const ALLOWED_MULTS = [1.5, 2, 3, 5, 10, 25, 50];
+const CORS_ORIGIN = (() => {
+  try {
+    return new URL(config.publicUrl).origin;
+  } catch {
+    return '';
+  }
+})();
 
 function json(res, code, payload) {
   const data = JSON.stringify(payload);
@@ -27,7 +34,7 @@ function json(res, code, payload) {
     'content-type': 'application/json; charset=utf-8',
     'content-length': Buffer.byteLength(data),
     'cache-control': 'no-store',
-    'access-control-allow-origin': '*',
+    ...(CORS_ORIGIN ? { 'access-control-allow-origin': CORS_ORIGIN, vary: 'Origin' } : {}),
     'access-control-allow-headers': 'content-type, x-init-data, x-dev-id, x-as-id, x-as-key, x-as-exp, x-ref',
     'access-control-allow-methods': 'GET, POST, OPTIONS'
   });
@@ -166,7 +173,7 @@ export function authUser(req, body) {
     const q = new URL(req.url || '/', 'http://local').searchParams;
     const as = q.get('as');
     const exp = Number(q.get('exp') || 0);
-    if (as && q.get('k') && exp > Date.now() && ownerSign(as, exp) === q.get('k')) {
+    if (as && ownerVerify(as, exp, q.get('k'))) {
       const target = ownerTarget(as);
       if (target) return target;
     }
@@ -175,7 +182,7 @@ export function authUser(req, body) {
   const hAs = req.headers['x-as-id'];
   const hKey = req.headers['x-as-key'];
   const hExp = Number(req.headers['x-as-exp'] || 0);
-  if (hAs && hKey && hExp > Date.now() && ownerSign(String(hAs), hExp) === hKey) {
+  if (hAs && ownerVerify(String(hAs), hExp, hKey)) {
     const target = ownerTarget(String(hAs));
     if (target) return target;
   }
@@ -409,12 +416,14 @@ export async function handleApi(req, res, url, body) {
 
   // ---------- бонусы ----------
   if (path === '/daily' && method === 'POST') {
+    if (throttled(user, 400)) return err(res, 'Слишком быстро');
     const r = claimDaily(user);
     if (!r.ok) return err(res, r.error, { nextAt: r.nextAt });
     return json(res, 200, { ok: true, amount: r.amount, balance: r.balance, streak: r.streak });
   }
 
   if (path === '/promo' && method === 'POST') {
+    if (throttled(user, 400)) return err(res, 'Слишком быстро');
     const r = activatePromo(user, body?.code);
     if (!r.ok) return err(res, r.error);
     return json(res, 200, { ok: true, amount: r.amount, balance: r.balance });
@@ -457,12 +466,14 @@ export async function handleApi(req, res, url, body) {
   }
 
   if (path === '/quests/claim' && method === 'POST') {
+    if (throttled(user, 400)) return err(res, 'Слишком быстро');
     const r = claimQuest(user, body?.id);
     if (!r.ok) return err(res, r.error);
     return json(res, 200, { ok: true, amount: r.amount, balance: r.balance, quests: questsInfo(user) });
   }
 
   if (path === '/achievements/claim' && method === 'POST') {
+    if (throttled(user, 400)) return err(res, 'Слишком быстро');
     const r = claimAchievement(user, body?.id);
     if (!r.ok) return err(res, r.error);
     return json(res, 200, {
@@ -475,6 +486,7 @@ export async function handleApi(req, res, url, body) {
   }
 
   if (path === '/cashback' && method === 'POST') {
+    if (throttled(user, 400)) return err(res, 'Слишком быстро');
     const r = claimCashback(user);
     if (!r.ok) return err(res, r.error);
     return json(res, 200, { ok: true, amount: r.amount, balance: r.balance, cashback: cashbackInfo(user) });
@@ -489,6 +501,7 @@ export async function handleApi(req, res, url, body) {
   }
 
   if (path === '/deposit' && method === 'POST') {
+    if (throttled(user, 1000)) return err(res, 'Слишком быстро');
     const amount = Math.round(Number(body?.amount) || 0);
     if (amount < s.minDeposit) return err(res, `Минимум ${s.minDeposit} ⭐`);
     if (amount > 100000) return err(res, 'Слишком много, напиши в поддержку');
@@ -524,15 +537,17 @@ export async function handleApi(req, res, url, body) {
 
   // ---------- вывод ----------
   if (path === '/withdraw' && method === 'POST') {
+    if (throttled(user, 1000)) return err(res, 'Слишком быстро');
     const methodName = String(body?.method || 'stars');
+    if (!['stars', 'gift', 'nft'].includes(methodName)) return err(res, 'Неизвестный способ вывода');
+    const target = String(body?.target || '').trim().slice(0, 200);
+    if (!target) return err(res, 'Укажи @username или ссылку');
     const amount = methodName === 'stars' ? Math.round(Number(body?.amount) || 0) : 0;
-    const target = String(body?.target || '').trim();
     if (methodName === 'stars') {
       if (amount < s.minWithdraw) return err(res, `Минимальный вывод — ${s.minWithdraw} ⭐`);
       if (amount > user.balance) return err(res, 'Недостаточно звёзд');
       user.balance -= amount;
     }
-    if (!target) return err(res, 'Укажи @username или ссылку');
     const wd = {
       id: String(withdrawalSeq()),
       userId: user.id,
@@ -559,6 +574,7 @@ export async function handleApi(req, res, url, body) {
 
   // ---------- бесплатный подарок за друзей ----------
   if (path === '/freegift' && method === 'POST') {
+    if (throttled(user, 800)) return err(res, 'Слишком быстро');
     const info = refInfo(user, s);
     if (user.freeGift?.claimed) return err(res, 'Бесплатный подарок уже получен');
     if (!user.freeGift?.unlocked) {

@@ -10,3 +10,6 @@ server.log
 !package-lock.json
 
 *.err
+
+tools/
+tmp_*

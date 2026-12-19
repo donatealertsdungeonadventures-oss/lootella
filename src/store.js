@@ -203,7 +203,9 @@ export function findUserByPassword(password) {
 }
 
 export function getUser(id) {
-  const u = getDb().users[String(id)] || null;
+  const d = getDb();
+  const key = String(id);
+  const u = Object.hasOwn(d.users, key) ? d.users[key] : null;
   return u ? ensureUser(u) : null;
 }
 
@@ -221,7 +223,7 @@ export function ensureUser(u) {
 export function upsertTelegramUser(tg) {
   const d = getDb();
   const id = String(tg.id);
-  let user = d.users[id];
+  let user = Object.hasOwn(d.users, id) ? d.users[id] : null;
   if (!user) {
     user = newUser(tg);
     d.users[id] = user;

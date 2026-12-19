@@ -5,6 +5,12 @@ import { bumpQuest } from './extra.js';
 
 export const fmt = (n) => Number(n || 0).toLocaleString('ru-RU');
 
+const esc = (s) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
 export function attachReferral(user, password) {
   const d = getDb();
   if (user.ref?.by) return;
@@ -92,7 +98,7 @@ export function rejectDeposit(id, adminId, reason = '') {
       user.id,
       `⚠️ <b>Пополнение #${dep.id} не подтверждено</b>\n\n` +
         `Сумма: <b>${fmt(dep.amount)} ⭐</b>\n` +
-        (reason ? `Причина: ${reason}\n` : '') +
+        (reason ? `Причина: ${esc(reason)}\n` : '') +
         `Напиши в поддержку или создай заявку заново.`
     ).catch(() => {});
   }
@@ -112,7 +118,7 @@ export function approveWithdrawal(id, adminId) {
     sendMessage(
       user.id,
       `💸 <b>Вывод #${wd.id} отправлен</b>\n\n` +
-        `Сумма: <b>${fmt(wd.amount)} ⭐</b>\nСпособ: <b>${wd.method}</b>\n` +
+        `Сумма: <b>${fmt(wd.amount)} ⭐</b>\nСпособ: <b>${esc(wd.method)}</b>\n` +
         `Зачисление — до 24 часов.`
     ).catch(() => {});
   }
@@ -135,7 +141,7 @@ export function rejectWithdrawal(id, adminId, reason = '') {
       user.id,
       `⚠️ <b>Вывод #${wd.id} отклонён</b>\n\n` +
         `Сумма <b>${fmt(wd.amount)} ⭐</b> возвращена на баланс.\n` +
-        (reason ? `Причина: ${reason}` : '')
+        (reason ? `Причина: ${esc(reason)}` : '')
     ).catch(() => {});
   }
   log(`Вывод #${wd.id} отклонён`);
@@ -148,12 +154,12 @@ export function activatePromo(user, rawCode) {
   const d = getDb();
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) return { ok: false, error: 'Введи промокод' };
-  const promo = d.promos[code];
+  const promo = Object.hasOwn(d.promos, code) ? d.promos[code] : null;
   if (!promo) return { ok: false, error: 'Промокод не найден' };
   if (promo.expires && Date.now() > promo.expires) return { ok: false, error: 'Промокод истёк' };
   if (promo.usesLeft <= 0) return { ok: false, error: 'Промокод закончился' };
   const key = `${code}:${user.id}`;
-  if (d.promoUses[key]) return { ok: false, error: 'Ты уже активировал этот промокод' };
+  if (Object.hasOwn(d.promoUses, key)) return { ok: false, error: 'Ты уже активировал этот промокод' };
   if (promo.minDeposit && user.stats.deposited < promo.minDeposit) {
     return { ok: false, error: `Промокод для пополнений от ${promo.minDeposit} ⭐` };
   }

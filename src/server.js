@@ -34,7 +34,10 @@ function readBody(req) {
     let data = '';
     req.on('data', (chunk) => {
       data += chunk;
-      if (data.length > 1_000_000) req.destroy();
+      if (data.length > 1_000_000) {
+        req.destroy();
+        resolve({});
+      }
     });
     req.on('end', () => {
       if (!data) return resolve({});
@@ -48,17 +51,73 @@ function readBody(req) {
   });
 }
 
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://telegram.org",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https://t.me https://telegram.org",
+  "media-src 'self'",
+  "connect-src 'self' https://telegram.org",
+  "font-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self' https://telegram.org https://*.telegram.org"
+].join('; ');
+
+const CORS_ORIGIN = (() => {
+  try {
+    return new URL(config.publicUrl).origin;
+  } catch {
+    return '';
+  }
+})();
+
+function setSecurityHeaders(req, res) {
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
+  res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('content-security-policy', CSP);
+  if (req.headers['x-forwarded-proto'] === 'https' || config.isHttps) {
+    res.setHeader('strict-transport-security', 'max-age=31536000; includeSubDomains');
+  }
+}
+
 function serveStatic(req, res, pathname) {
-  let rel = decodeURIComponent(pathname);
-  if (rel === '/' || rel === '') rel = '/index.html';
-  const file = path.join(config.publicDir, rel);
-  if (!file.startsWith(config.publicDir)) {
-    res.writeHead(403).end('forbidden');
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }).end('bad request');
+    return;
+  }
+  if (decoded.includes('\0')) {
+    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }).end('bad request');
+    return;
+  }
+  let rel = decoded.replace(/^[/\\]+/, '');
+  if (rel === '') rel = 'index.html';
+  if (rel.includes(':') || /^[a-zA-Z]:/.test(rel)) {
+    res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' }).end('forbidden');
+    return;
+  }
+  const file = path.resolve(config.publicDir, '.' + path.sep + rel);
+  const relFile = path.relative(config.publicDir, file);
+  if (
+    relFile === '..' ||
+    relFile.startsWith('..' + path.sep) ||
+    relFile.includes(':' + path.sep) ||
+    path.isAbsolute(relFile)
+  ) {
+    res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' }).end('forbidden');
     return;
   }
   fs.stat(file, (err, stat) => {
     if (err || !stat.isFile()) {
-      // SPA-ish fallback
+      // SPA fallback только для маршрутов без расширения
+      if (path.extname(rel)) {
+        res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
+        return;
+      }
       const index = path.join(config.publicDir, 'index.html');
       fs.readFile(index, (e2, buf) => {
         if (e2) {
@@ -73,7 +132,12 @@ function serveStatic(req, res, pathname) {
     const type = MIME[ext] || 'application/octet-stream';
     const cache = ext === '.html' ? 'no-cache' : 'public, max-age=120';
     res.writeHead(200, { 'content-type': type, 'content-length': stat.size, 'cache-control': cache });
-    fs.createReadStream(file).pipe(res);
+    const stream = fs.createReadStream(file);
+    stream.on('error', () => {
+      if (!res.headersSent) res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+      res.destroy();
+    });
+    stream.pipe(res);
   });
 }
 
@@ -87,18 +151,26 @@ function serveAvatar(res, name) {
   const ext = path.extname(file).toLowerCase();
   const type = ext === '.png' ? 'image/png' : MIME[ext] || 'image/jpeg';
   res.writeHead(200, { 'content-type': type, 'cache-control': 'public, max-age=86400' });
-  fs.createReadStream(file).pipe(res);
+  const stream = fs.createReadStream(file);
+  stream.on('error', () => res.destroy());
+  stream.pipe(res);
 }
 
 const server = http.createServer(async (req, res) => {
+  try {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  setSecurityHeaders(req, res);
 
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'access-control-allow-origin': '*',
-      'access-control-allow-headers': 'content-type, x-init-data, x-dev-id',
+    const headers = {
+      'access-control-allow-headers': 'content-type, x-init-data, x-dev-id, x-as-id, x-as-key, x-as-exp, x-ref',
       'access-control-allow-methods': 'GET, POST, OPTIONS'
-    });
+    };
+    if (CORS_ORIGIN) {
+      headers['access-control-allow-origin'] = CORS_ORIGIN;
+      headers.vary = 'Origin';
+    }
+    res.writeHead(204, headers);
     return res.end();
   }
 
@@ -132,7 +204,8 @@ const server = http.createServer(async (req, res) => {
         const dir = path.join(config.publicDir, 'assets', ['gifts', 'nft', 'brand'].includes(body.dir) ? body.dir : 'gifts');
         fs.mkdirSync(dir, { recursive: true });
         const buf = Buffer.from(m[1], 'base64');
-        fs.writeFileSync(path.join(dir, `${body.name}.png`), buf);
+        const safeName = String(body.name || 'asset').replace(/[^\w.-]/g, '');
+        fs.writeFileSync(path.join(dir, `${safeName}.png`), buf);
         res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, bytes: buf.length }));
         return;
       }
@@ -155,6 +228,11 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET') return serveStatic(req, res, url.pathname);
   res.writeHead(405).end('method not allowed');
+  } catch (err) {
+    console.error('[http]', err);
+    if (!res.headersSent) res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+    if (!res.writableEnded) res.end('Ошибка сервера');
+  }
 });
 
 /** Фоновая «жизнь»: подкидывает выигрыши в ленту, чтобы онлайн не выглядел пустым. */

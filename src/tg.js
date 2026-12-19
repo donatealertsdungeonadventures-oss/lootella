@@ -70,11 +70,16 @@ export function verifyInitData(initData, botToken, maxAgeSec = 86400) {
     const dataCheckString = pairs.map(([k, v]) => `${k}=${v}`).join('\n');
     const secret = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
     const check = crypto.createHmac('sha256', secret).update(dataCheckString).digest('hex');
-    if (check !== hash) return null;
+    const a = Buffer.from(check);
+    const b = Buffer.from(String(hash).toLowerCase());
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
     const authDate = Number(params.get('auth_date') || 0);
-    if (maxAgeSec && Date.now() / 1000 - authDate > maxAgeSec) return null;
+    const now = Date.now() / 1000;
+    if (!authDate || authDate > now + 300) return null;
+    if (maxAgeSec && now - authDate > maxAgeSec) return null;
     const user = JSON.parse(params.get('user') || 'null');
-    return user ? { user, authDate, startParam: params.get('start_param') || '' } : null;
+    if (!user || !/^\d+$/.test(String(user.id || ''))) return null;
+    return { user, authDate, startParam: params.get('start_param') || '' };
   } catch {
     return null;
   }
