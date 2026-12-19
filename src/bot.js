@@ -58,7 +58,7 @@ function startText(user, isNew) {
     `⭐<b>Lootella</b> — лучше чем просто бот.\n\n` +
     `Кейсы с подарками от <b>25 ⭐</b> до NFT, апгрейдер, живая лента дропов и жирные бонусы к пополнению.\n\n` +
     (isNew ? `🎁 Приветственный бонус: <b>+${bonus} ⭐</b> уже на балансе\n\n` : '') +
-    `🔑 Твой пароль: <code>${user.password}</code>\n` +
+    `🔑 Твой пароль: <code>${esc(user.password)}</code>\n` +
     `<i>Он заменяет ID — по нему тебя найдёт поддержка. Не теряй.</i>\n\n` +
     `💫 Баланс: <b>${fmt(user.balance)} ⭐</b>\n` +
     `🎁 Бесплатный подарок: <b>${credited}/${getDb().settings.refRequired}</b> друзей` +
@@ -71,7 +71,7 @@ function balanceText(user) {
   return (
     `💫 <b>Твой профиль</b>\n\n` +
     `Баланс: <b>${fmt(user.balance)} ⭐</b>\n` +
-    `Пароль: <code>${user.password}</code>\n\n` +
+    `Пароль: <code>${esc(user.password)}</code>\n\n` +
     `📦 Кейсов открыто: <b>${st.cases}</b>\n` +
     `⚡ Апгрейдов: <b>${st.upgrades}</b> (удачных: <b>${st.upgradesWon}</b>)\n` +
     `🏆 Лучший приз: <b>${fmt(st.bestWin)} ⭐</b>`
@@ -102,7 +102,7 @@ export async function notifyNewDeposit(dep, user) {
   const text =
     `💳 <b>Заявка на пополнение #${dep.id}</b>\n\n` +
     `👤 ${esc(displayName(user))} (${esc(user.firstName)})\n` +
-    `🔑 <code>${user.password}</code>\n\n` +
+    `🔑 <code>${esc(user.password)}</code>\n\n` +
     `📦 Отправить: <b>${fmt(dep.total)} ⭐</b>\n${lines}\n\n` +
     `💰 К зачислению: <b>${fmt(dep.amount)} ⭐</b>\n` +
     `🧾 Комиссия: ${fmt(dep.total - dep.amount)} ⭐\n` +
@@ -124,7 +124,7 @@ export async function notifyNewWithdrawal(wd, user) {
   const text =
     `💸 <b>Заявка на вывод #${wd.id}</b>\n\n` +
     `👤 ${esc(displayName(user))}\n` +
-    `🔑 <code>${user.password}</code>\n\n` +
+    `🔑 <code>${esc(user.password)}</code>\n\n` +
     `Сумма: <b>${fmt(wd.amount)} ⭐</b>\n` +
     `Способ: <b>${esc(wd.method)}</b>\n` +
     `Куда: <code>${esc(wd.target)}</code>\n\n` +
@@ -224,6 +224,18 @@ async function handleMessage(msg) {  const from = msg.from;
   const cmd = parts[0].split('@')[0].toLowerCase();
   const args = parts.slice(1);
 
+  const adminCommands = new Set([
+    '/admin', '/stats', '/ok', '/no', '/wok', '/wno', '/give', '/take',
+    '/user', '/login', '/ban', '/unban', '/newpass', '/promonew', '/broadcast'
+  ]);
+  if (adminCommands.has(cmd)) {
+    if (!isAdminUser(user)) return;
+    if (msg.chat.type !== 'private' && msg.chat.id !== from.id) {
+      await sendMessage(chatId, 'Админ-команды работают только в личке с ботом.');
+      return;
+    }
+  }
+
   if (cmd === '/start') {
     if (isNew && !user.bonusClaimed) {
       const bonus = getDb().settings.welcomeBonus || 0;
@@ -251,7 +263,7 @@ async function handleMessage(msg) {  const from = msg.from;
   }
 
   if (cmd === '/password') {
-    await sendMessage(chatId, `🔑 Твой пароль: <code>${user.password}</code>\n\nОн заменяет ID. По нему поддержка найдёт твой аккаунт.`);
+    await sendMessage(chatId, `🔑 Твой пароль: <code>${esc(user.password)}</code>\n\nОн заменяет ID. По нему поддержка найдёт твой аккаунт.`);
     return;
   }
 
@@ -460,6 +472,10 @@ async function handleCallback(cq) {
   const msg = cq.message;
 
   const [scope, action, id] = data.split(':');
+
+  if (['usr', 'dep', 'wd'].includes(scope) && msg?.chat?.type !== 'private') {
+    return answerCb(cq.id, 'Только в личке с ботом', true);
+  }
 
   if (data === 'how') {
     await answerCb(cq.id);

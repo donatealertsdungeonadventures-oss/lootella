@@ -74,7 +74,7 @@ const CORS_ORIGIN = (() => {
 
 function setSecurityHeaders(req, res) {
   res.setHeader('x-content-type-options', 'nosniff');
-  res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
+  res.setHeader('referrer-policy', 'no-referrer');
   res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('content-security-policy', CSP);
   if (req.headers['x-forwarded-proto'] === 'https' || config.isHttps) {
@@ -318,6 +318,9 @@ server.listen(config.port, () => {
   console.log(`   DEV-вход: ${config.allowDev ? `http://localhost:${config.port}/?dev=1` : 'выключен (ALLOW_DEV=0)'}`);
   console.log(`   Публичный URL: ${config.publicUrl}`);
   console.log(`   Подарки: @${config.giftReceiver}\n`);
+  if (config.allowDev && config.isHttps) {
+    console.warn('[security] ALLOW_DEV=1 на публичном HTTPS — срочно выключи!');
+  }
   if (config.autoTunnel) startTunnel();
   startFeedTicker();
   startBot();

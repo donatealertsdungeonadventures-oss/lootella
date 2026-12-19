@@ -739,7 +739,10 @@ export async function handleApi(req, res, url, body) {
     else if (action === 'unban') target.banned = false;
     else if (action === 'balance') target.balance = Math.max(0, Math.round(Number(body.value) || 0));
     else if (action === 'addBalance') target.balance = Math.max(0, target.balance + Math.round(Number(body.value) || 0));
-    else if (action === 'password') target.password = body.value || makePassword();
+    else if (action === 'password') {
+      const next = String(body.value || '').trim();
+      target.password = /^[A-Za-z0-9_-]{4,32}$/.test(next) ? next : makePassword();
+    }
     else if (action === 'unlockFreeGift') target.freeGift = { unlocked: true, claimed: !!body.claimed };
     else if (action === 'toggleAdmin') target.admin = !target.admin;
     else if (action === 'grantAdmin') target.admin = true;

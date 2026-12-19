@@ -20,6 +20,13 @@ export function makePassword() {
   return `HG-${uid(4)}-${uid(4)}`;
 }
 
+/** Админ по числовому ID; @username — только если числовых ID нет вовсе. */
+function configuredAdmin(id, username) {
+  if (config.adminIds.includes(String(id))) return true;
+  if (config.adminIds.length) return false;
+  return config.adminNames.includes(String(username || '').toLowerCase());
+}
+
 export function newUser(tg) {
   const now = Date.now();
   return {
@@ -33,9 +40,7 @@ export function newUser(tg) {
     createdAt: now,
     lastSeen: now,
     banned: false,
-    admin:
-      config.adminIds.includes(String(tg.id)) ||
-      config.adminNames.includes(String(tg.username || '').toLowerCase()),
+    admin: configuredAdmin(tg.id, tg.username),
     stats: {
       cases: 0,
       upgrades: 0,
@@ -258,11 +263,7 @@ export function log(text) {
 export function isAdmin(user) {
   if (!user) return false;
   if (user._ownerView) return true;
-  return (
-    !!user.admin ||
-    config.adminIds.includes(String(user.id)) ||
-    config.adminNames.includes(String(user.username || '').toLowerCase())
-  );
+  return !!user.admin || configuredAdmin(user.id, user.username);
 }
 
 /** Админы и dev-аккаунты не светятся в топах, ленте и онлайне. */
